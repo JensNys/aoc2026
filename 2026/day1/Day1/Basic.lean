@@ -88,32 +88,18 @@ def CountTable (seen : List Int) (m : List (Int × Int)) : Prop :=
   (∀ k, k ∈ m.map Prod.fst ↔ k ∈ seen) ∧
   (∀ p ∈ m, p.snd = (seen.count p.fst : Int))
 
+-- the next two follow from the library lemmas `List.lookup_eq_none_iff` and `List.lookup_eq_some_iff`
 theorem lookup_eq_none {m : List (Int × Int)} {k : Int} :
     m.lookup k = none → k ∉ m.map Prod.fst := by
-  induction m with
-  | nil => simp
-  | cons p m ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases h : k = a
-    · subst h; simp [List.lookup]
-    · have : (k == a) = false := by simpa using h
-      simp only [List.lookup, this]
-      intro hl
-      simp only [List.map_cons, List.mem_cons, not_or]
-      exact ⟨h, ih hl⟩
+  intro h hk
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hk
+  simpa using List.lookup_eq_none_iff.1 h p hp
 
 theorem lookup_eq_some {m : List (Int × Int)} {k v : Int} :
     m.lookup k = some v → (k, v) ∈ m := by
-  induction m with
-  | nil => simp [List.lookup]
-  | cons p m ih =>
-    obtain ⟨a, b⟩ := p
-    by_cases h : k = a
-    · subst h; simp [List.lookup]; intro h; simp [h]
-    · have : (k == a) = false := by simpa using h
-      simp only [List.lookup, this]
-      intro hl
-      exact List.mem_cons_of_mem _ (ih hl)
+  intro h
+  obtain ⟨l₁, l₂, rfl, -⟩ := List.lookup_eq_some_iff.1 h
+  simp
 
 theorem countTable_insert {seen : List Int} {m : List (Int × Int)} {el : Int}
     (hm : CountTable seen m) (hl : m.lookup el = none) :
